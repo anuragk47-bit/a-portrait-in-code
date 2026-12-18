@@ -42,9 +42,61 @@ else {
     ink.fillStyle='rgb('+shade+' '+shade+' '+shade+')';
     ink.fillText(ramp[n],px,py);
   }
-  const dust=Array.from({length:72},(_,i)=>[randomAt(i+85001)*width,randomAt(i+95201)*height,
+  const dust=Array.from({length:104},(_,i)=>[randomAt(i+85001)*width,randomAt(i+95201)*height,
     randomAt(i+87421),randomAt(i+98521)]);
+  // A little depth and a repeating raking light keep the assembled portrait alive.
+  const glints=dots.filter(d=>d[4]>147&&d[7]>.62);
+  const orbiters=Array.from({length:36},(_,i)=>{
+    const k=i+124001;
+    return [randomAt(k),randomAt(k+3301),randomAt(k+7011),randomAt(k+8081)];
+  });
+  let flowStarted=performance.now(), aimX=0, aimY=0;
   const total=4350;
+  const driftAt=(y,phase,lean)=>Math.round(
+    (11*Math.sin(phase*.65)+lean)*(1-(y/height)*.7)+
+    3*Math.sin(phase*1.22+y/height*4.7));
+  function livingPortrait(phase,lightMs){
+    const lean=aimX*58;
+    const lift=5*Math.sin(phase*.82)+aimY*23;
+    const scale=1+.010*Math.sin(phase*.63);
+    const offset=(1-scale)*width*.5;
+    for(let y=0;y<height;y+=ch){
+      const s=Math.min(ch,height-y),py=Math.round(y+lift);
+      ctx.drawImage(base,0,y,width,s,offset+driftAt(y,phase,lean),py,width*scale,s);
+    }
+    ctx.globalCompositeOperation="screen";
+    const scan=-.35+((lightMs%8300)/8300)*1.85;
+    for(const [x,y,char,at,tone,,,r,q] of glints){
+      const dist=Math.abs(y/height+.35*x/width-scan);
+      const glitter=dist<.105?(1-dist/.105)**2:0;
+      const turn=.5+.5*Math.sin(phase*2.35+r*29+q*12);
+      const strength=120*glitter+32*turn**7;
+      if(strength>10)glyph(char,x*scale+offset+driftAt(y,phase,lean),y+lift,strength*(tone/255));
+    }
+    particles(lightMs,.82);
+    for(const [r,q,z,k] of orbiters){
+      const a=r*Math.PI*2+phase*(.17+q*.16);
+      const x=width*(.50+(.35+.11*k)*Math.cos(a))+aimX*38*z;
+      const y=height*(.52+.29*Math.sin(a)+.14*(z-.5))+.14*(x-width*.5);
+      const twinkle=(.5+.5*Math.sin(phase*2.6+k*31))**3;
+      glyph(noise[Math.floor(k*9)],x,y,(18+88*twinkle)*(q*.64+.36));
+    }
+    ctx.globalCompositeOperation="source-over";
+  }
+  function burst(now){
+    if(!ring)return;
+    const age=clamp((now-ring.start)/960);
+    if(age>=1)return;
+    ctx.globalCompositeOperation="screen";
+    const flight=1-(1-age)**2;
+    for(let i=0;i<42;i++){
+      const a=(i/42)*Math.PI*2+randomAt(i+34291)*.26;
+      const kick=48+315*randomAt(i+19171);
+      glyph(noise[i%noise.length],ring.x+Math.cos(a)*kick*flight,
+        ring.y+Math.sin(a)*kick*flight+86*age*age,170*(1-age)**1.42);
+    }
+    ctx.globalCompositeOperation="source-over";
+  }
   let zoom=false,start=-Infinity,job=0,last=-Infinity,active=null,ring=null,touchId=null,paused=false;
   const maxX=width,maxY=height,pause=document.getElementById("pause");
   const shade=v=>{const c=clamp(Math.round(v/8)*8,0,255);return 'rgb('+c+' '+c+' '+c+')';};
@@ -61,7 +113,7 @@ else {
   }
   function assemble(ms){
     background();
-    particles(ms,ease(0,520,ms)*(1-.4*ease(2100,3500,ms)));
+    particles(ms,.25+ease(0,520,ms)*(1-.4*ease(2100,3500,ms)));
     for(const [x,y,char,at,tone,sx,sy,r,q] of dots){
       const p=clamp((ms-at)/(830+q*420));
       if(!p)continue;
@@ -100,12 +152,20 @@ else {
       queue();return;
     }
     background();
-    const phase=now*.001;
+    const lightMs=Math.max(0,now-flowStarted);
+    const phase=lightMs*.001;
     const ax=active?(active.x-width*.5)/width:0,ay=active?(active.y-height*.5)/height:0;
-    const dx=ambient?(Math.sin(phase*.72)*5+ax*9):0;
-    const dy=ambient?(Math.cos(phase*.51)*3+ay*6):0;    ctx.drawImage(base,dx,dy);
-    if(ambient){ctx.globalCompositeOperation="screen";particles(now,.56);ctx.globalCompositeOperation="source-over";}
-    const rs=ring?clamp((now-ring.start)/760,0,1):1;
+    if(ambient){
+      aimX+=(ax-aimX)*.16; aimY+=(ay-aimY)*.16;
+      livingPortrait(phase,lightMs);
+      burst(now);
+    }else{
+      aimX=aimY=0;
+      ctx.drawImage(base,0,0);
+    }
+    const dx=ambient?driftAt(height*.5,phase,aimX*58):0;
+    const dy=ambient?5*Math.sin(phase*.82)+aimY*23:0;
+    const rs=ring?clamp((now-ring.start)/960,0,1):1;
     if(rs>=1)ring=null;
     if(active||ring){
       ctx.globalCompositeOperation="screen";
@@ -142,6 +202,7 @@ else {
   }
   function reveal(){
     active=null;ring=null;start=motion.matches||paused?-Infinity:performance.now();last=-Infinity;
+    flowStarted=performance.now()+total;aimX=aimY=0;
     background();
     queue();
   }
@@ -151,7 +212,7 @@ else {
   }
   function flash(p){
     const now=performance.now();
-    if(now-start<total)start=-Infinity;
+    if(now-start<total){start=-Infinity;flowStarted=now;}
     if(!motion.matches&&!paused)ring={...p,start:now};
     queue();
   }
@@ -177,7 +238,7 @@ else {
     if(Object.hasOwn(offsets,e.key)){
       const [dx,dy]=offsets[e.key];
       active={x:clamp(p.x+dx,0,maxX),y:clamp(p.y+dy,0,maxY)};
-      if(performance.now()-start<total)start=-Infinity;
+      if(performance.now()-start<total){start=-Infinity;flowStarted=performance.now();}
       queue();
     }else{active=p;flash(p);}
   });
@@ -186,12 +247,13 @@ else {
     pause.querySelector("span").textContent=paused?"Resume motion":"Pause motion";
     pause.setAttribute("aria-pressed",String(paused));
     if(paused){start=-Infinity;ring=null;}
+    else{flowStarted=Math.min(flowStarted,performance.now());}
     queue();
   }
   pause.onclick=()=>setPaused(!paused);
   pause.hidden=motion.matches;
   replay.onclick=()=>{setPaused(false);setZoom(false);reveal();};
   detail.onclick=()=>setZoom(!zoom);
-  motion.addEventListener("change",()=>{pause.hidden=motion.matches;start=-Infinity;ring=null;queue();});
+  motion.addEventListener("change",()=>{pause.hidden=motion.matches;start=-Infinity;ring=null;flowStarted=performance.now();queue();});
   reveal();
 }
