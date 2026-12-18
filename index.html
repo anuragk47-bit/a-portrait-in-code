@@ -58,7 +58,7 @@ svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-linecap:round;st
   <p class="hint" id="art-help">Tap to scatter sparks · Drag to move the light.<span class="sr"> Use arrow keys to move the light and Space to make a ripple.</span></p>
   <section class="song-panel" id="song-panel" aria-label="Alfaaz, official YouTube player">
     <div class="song-player" id="song-player"></div>
-    <a href="https://www.youtube.com/watch?v=cQq6iLF66Gc" target="_blank" rel="noopener noreferrer">Play Alfaaz on YouTube</a>
+    <a href="https://www.youtube.com/watch?v=cQq6iLF66Gc&amp;t=50s" target="_blank" rel="noopener noreferrer">Play Alfaaz on YouTube</a>
   </section>
 </main>
 <script src="portrait.js"></script>
@@ -75,7 +75,7 @@ svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-linecap:round;st
     iframe.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";
     iframe.allowFullscreen=true;
     iframe.referrerPolicy="strict-origin-when-cross-origin";
-    iframe.src="https://www.youtube-nocookie.com/embed/cQq6iLF66Gc?autoplay=1&playsinline=1&rel=0";
+    iframe.src="https://www.youtube-nocookie.com/embed/cQq6iLF66Gc?autoplay=1&playsinline=1&rel=0&start=50";
     mount.append(iframe);
   }
   let watch;
@@ -90,7 +90,7 @@ svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-linecap:round;st
     // Older browsers still get a playable embed without scripted autoplay.
     const iframe=document.createElement("iframe");
     iframe.title="Alfaaz by Hamza Malik and Zain Zohaib";
-    iframe.src="https://www.youtube-nocookie.com/embed/cQq6iLF66Gc?playsinline=1&rel=0";
+    iframe.src="https://www.youtube-nocookie.com/embed/cQq6iLF66Gc?playsinline=1&rel=0&start=50";
     iframe.referrerPolicy="strict-origin-when-cross-origin";
     iframe.allowFullscreen=true;
     mount.append(iframe);
